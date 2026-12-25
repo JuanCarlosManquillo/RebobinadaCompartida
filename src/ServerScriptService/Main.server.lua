@@ -123,6 +123,14 @@ tracks[2] = buildTrack(2)
 
 local roundActive = true
 
+local function isStandingOn(humanoidRootPart, platform)
+	local relative = platform.CFrame:PointToObjectSpace(humanoidRootPart.Position)
+	local halfSize = platform.Size / 2
+	local withinFootprint = math.abs(relative.X) <= halfSize.X - 0.5 and math.abs(relative.Z) <= halfSize.Z - 0.5
+	local nearTop = humanoidRootPart.Position.Y >= platform.Position.Y + halfSize.Y - 1
+	return withinFootprint and nearTop
+end
+
 local function wireTrackTouches(trackNumber)
 	local track = tracks[trackNumber]
 	for index, platform in ipairs(track.platforms) do
@@ -130,7 +138,11 @@ local function wireTrackTouches(trackNumber)
 			local character = hit:FindFirstAncestorOfClass("Model")
 			local player = character and Players:GetPlayerFromCharacter(character)
 			local state = player and playerState[player]
-			if state and index > state.progress then
+			if not state or index <= state.progress then
+				return
+			end
+			local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+			if humanoidRootPart and isStandingOn(humanoidRootPart, platform) then
 				state.progress = index
 			end
 		end)
