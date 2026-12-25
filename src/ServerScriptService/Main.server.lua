@@ -122,6 +122,7 @@ tracks[1] = buildTrack(1)
 tracks[2] = buildTrack(2)
 
 local roundActive = true
+local wins = { 0, 0 }
 
 local function isStandingOn(humanoidRootPart, platform)
 	local relative = platform.CFrame:PointToObjectSpace(humanoidRootPart.Position)
@@ -361,7 +362,14 @@ local function wireFinishTouches(trackNumber)
 		end
 
 		roundActive = false
-		RoundResult:FireAllClients(player.Name)
+		local winnerTrack = playerState[player].track
+		wins[winnerTrack] += 1
+		local matchWon = wins[winnerTrack] >= Config.WinsToWinMatch
+		RoundResult:FireAllClients(player.Name, wins[1], wins[2], matchWon)
+		if matchWon then
+			wins[1] = 0
+			wins[2] = 0
+		end
 		task.delay(4, resetRound)
 	end)
 end

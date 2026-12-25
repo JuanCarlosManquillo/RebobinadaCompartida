@@ -135,9 +135,46 @@ victorySound.SoundId = Config.VictorySoundId
 victorySound.Volume = 0.8
 victorySound.Parent = screenGui
 
-RoundResult.OnClientEvent:Connect(function(winnerName)
+local scoreboard = Instance.new("Frame")
+scoreboard.Size = UDim2.fromOffset(220, 56)
+scoreboard.Position = UDim2.new(0, 20, 0, 20)
+scoreboard.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+scoreboard.BackgroundTransparency = 0.25
+scoreboard.Parent = screenGui
+
+local scoreboardCorner = Instance.new("UICorner")
+scoreboardCorner.CornerRadius = UDim.new(0, 10)
+scoreboardCorner.Parent = scoreboard
+
+local track1Score = Instance.new("TextLabel")
+track1Score.Size = UDim2.new(0.5, 0, 1, 0)
+track1Score.BackgroundTransparency = 1
+track1Score.Font = Enum.Font.GothamBold
+track1Score.TextScaled = true
+track1Score.TextColor3 = Color3.fromRGB(70, 180, 255)
+track1Score.Text = "PISTA 1: 0"
+track1Score.Parent = scoreboard
+
+local track2Score = Instance.new("TextLabel")
+track2Score.Size = UDim2.new(0.5, 0, 1, 0)
+track2Score.Position = UDim2.new(0.5, 0, 0, 0)
+track2Score.BackgroundTransparency = 1
+track2Score.Font = Enum.Font.GothamBold
+track2Score.TextScaled = true
+track2Score.TextColor3 = Color3.fromRGB(255, 90, 180)
+track2Score.Text = "PISTA 2: 0"
+track2Score.Parent = scoreboard
+
+RoundResult.OnClientEvent:Connect(function(winnerName, track1Wins, track2Wins, matchWon)
+	track1Score.Text = "PISTA 1: " .. track1Wins
+	track2Score.Text = "PISTA 2: " .. track2Wins
+
 	local isLocalWinner = winnerName == player.Name
-	winnerBanner.Text = isLocalWinner and "¡GANASTE LA RONDA!" or (winnerName .. " llegó primero")
+	if matchWon then
+		winnerBanner.Text = isLocalWinner and "¡GANASTE LA PARTIDA!" or (winnerName .. " GANÓ LA PARTIDA")
+	else
+		winnerBanner.Text = isLocalWinner and "¡GANASTE LA RONDA!" or (winnerName .. " llegó primero")
+	end
 	winnerBanner.TextColor3 = isLocalWinner and Color3.fromRGB(120, 255, 170) or Color3.fromRGB(255, 200, 120)
 	winnerBanner.Visible = true
 	winnerBanner.TextTransparency = 0

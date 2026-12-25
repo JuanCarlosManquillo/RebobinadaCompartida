@@ -9,4 +9,5 @@ return {
 	VictorySoundId = "rbxasset://sounds/electronicpingshort.wav",
 	BackgroundMusicId = "rbxassetid://128302967622735",
 	BackgroundMusicVolume = 0.35,
+	WinsToWinMatch = 3,
 }
