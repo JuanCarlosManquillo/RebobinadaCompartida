@@ -150,36 +150,6 @@ local function addRooftop(building, parent)
 	end
 end
 
-local function createPortal(position, center, radius, color)
-	local xAxis = (Vector3.new(center.X, 0, center.Z) - Vector3.new(position.X, 0, position.Z)).Unit
-	local cf = CFrame.lookAt(position, position + xAxis) * CFrame.Angles(0, math.rad(90), 0)
-
-	local disk = Instance.new("Part")
-	disk.Name = "PortalCore"
-	disk.Shape = Enum.PartType.Cylinder
-	disk.Anchored = true
-	disk.CanCollide = false
-	disk.CanQuery = false
-	disk.Material = Enum.Material.Neon
-	disk.Color = color
-	disk.Transparency = 0.35
-	disk.Size = Vector3.new(6, radius * 2, radius * 2)
-	disk.CFrame = cf
-	disk.Parent = workspace.Skyline
-
-	local rim = Instance.new("Part")
-	rim.Name = "PortalRim"
-	rim.Shape = Enum.PartType.Cylinder
-	rim.Anchored = true
-	rim.CanCollide = false
-	rim.CanQuery = false
-	rim.Material = Enum.Material.Neon
-	rim.Color = color
-	rim.Size = Vector3.new(3, radius * 2 + 10, radius * 2 + 10)
-	rim.CFrame = cf * CFrame.new(-5, 0, 0)
-	rim.Parent = workspace.Skyline
-end
-
 local center, extent = getTrackBounds()
 local ringRadius = math.max(extent.X, extent.Z) / 2 + 450
 
@@ -245,16 +215,3 @@ for _ = 1, ISLAND_COUNT do
 	underGlow.Position = island.Position - Vector3.new(0, island.Size.Y / 2 + 0.5, 0)
 	underGlow.Parent = skyline
 end
-
-createPortal(
-	Vector3.new(center.X - ringRadius * 0.8, center.Y + 180, center.Z + ringRadius * 0.3),
-	center,
-	45,
-	Color3.fromRGB(70, 180, 255)
-)
-createPortal(
-	Vector3.new(center.X + ringRadius * 0.8, center.Y + 210, center.Z - ringRadius * 0.4),
-	center,
-	45,
-	Color3.fromRGB(255, 90, 180)
-)
