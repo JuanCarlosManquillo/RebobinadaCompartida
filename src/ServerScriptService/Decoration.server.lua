@@ -20,18 +20,65 @@ local function getTrackBounds()
 	return (minPos + maxPos) / 2, maxPos - minPos
 end
 
+local FACE_NORMALS = {
+	[Enum.NormalId.Front] = Vector3.new(0, 0, -1),
+	[Enum.NormalId.Back] = Vector3.new(0, 0, 1),
+	[Enum.NormalId.Right] = Vector3.new(1, 0, 0),
+	[Enum.NormalId.Left] = Vector3.new(-1, 0, 0),
+}
+
+local function bestInwardFace(toCenter)
+	local bestFace, bestDot = Enum.NormalId.Front, -math.huge
+	for face, normal in pairs(FACE_NORMALS) do
+		local dot = normal:Dot(toCenter)
+		if dot > bestDot then
+			bestDot = dot
+			bestFace = face
+		end
+	end
+	return bestFace
+end
+
+local function addWindows(building, toCenter)
+	local surfaceGui = Instance.new("SurfaceGui")
+	surfaceGui.Face = bestInwardFace(toCenter)
+	surfaceGui.PixelsPerStud = 16
+	surfaceGui.LightInfluence = 0
+	surfaceGui.Parent = building
+
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(6, 6)
+	grid.CellPadding = UDim2.fromOffset(5, 5)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = surfaceGui
+
+	local cols = math.clamp(math.floor(building.Size.X / 8), 2, 6)
+	local rows = math.clamp(math.floor(building.Size.Y / 10), 4, 18)
+
+	for _ = 1, rows * cols do
+		local window = Instance.new("Frame")
+		window.BorderSizePixel = 0
+		if math.random() < 0.35 then
+			window.BackgroundColor3 = Color3.fromRGB(255, 205, 130)
+		else
+			window.BackgroundColor3 = Color3.fromRGB(8, 8, 14)
+		end
+		window.Parent = surfaceGui
+	end
+end
+
 local center, extent = getTrackBounds()
-local ringRadius = math.max(extent.X, extent.Z) / 2 + 220
+local ringRadius = math.max(extent.X, extent.Z) / 2 + 450
 
 local skyline = Instance.new("Folder")
 skyline.Name = "Skyline"
 skyline.Parent = workspace
 
-local BUILDING_COUNT = 36
+local BUILDING_COUNT = 26
 for i = 1, BUILDING_COUNT do
 	local angle = (i / BUILDING_COUNT) * math.pi * 2
-	local distance = ringRadius + math.random(-40, 80)
-	local height = math.random(60, 220)
+	local distance = ringRadius + math.random(-60, 140)
+	local height = math.random(60, 170)
 
 	local building = Instance.new("Part")
 	building.Name = "Building"
@@ -39,33 +86,23 @@ for i = 1, BUILDING_COUNT do
 	building.CanCollide = false
 	building.CanQuery = false
 	building.Material = Enum.Material.SmoothPlastic
-	building.Color = Color3.fromRGB(10, 10, 22):Lerp(Color3.fromRGB(28, 18, 48), math.random())
-	building.Size = Vector3.new(math.random(20, 45), height, math.random(20, 45))
+	building.Color = Color3.fromRGB(26, 26, 42):Lerp(Color3.fromRGB(46, 36, 72), math.random())
+	building.Size = Vector3.new(math.random(26, 48), height, math.random(26, 48))
 
 	local x = center.X + math.cos(angle) * distance
 	local z = center.Z + math.sin(angle) * distance
 	building.Position = Vector3.new(x, center.Y - 20 + height / 2, z)
 	building.Parent = skyline
 
-	if math.random() < 0.4 then
-		local glow = Instance.new("Part")
-		glow.Name = "Window"
-		glow.Anchored = true
-		glow.CanCollide = false
-		glow.CanQuery = false
-		glow.Material = Enum.Material.Neon
-		glow.Color = Color3.fromRGB(255, 200, 120)
-		glow.Size = Vector3.new(building.Size.X + 0.2, 2, building.Size.Z + 0.2)
-		glow.Position = building.Position + Vector3.new(0, math.random(-10, 10), 0)
-		glow.Parent = skyline
-	end
+	local toCenter = (Vector3.new(center.X, 0, center.Z) - Vector3.new(x, 0, z)).Unit
+	addWindows(building, toCenter)
 end
 
-local ISLAND_COUNT = 6
-for i = 1, ISLAND_COUNT do
+local ISLAND_COUNT = 5
+for _ = 1, ISLAND_COUNT do
 	local angle = math.random() * math.pi * 2
-	local distance = ringRadius * 0.6 + math.random(-30, 30)
-	local height = center.Y + math.random(40, 160)
+	local distance = ringRadius * 0.55 + math.random(-30, 30)
+	local height = center.Y + math.random(50, 170)
 
 	local island = Instance.new("Part")
 	island.Name = "FloatingIsland"
