@@ -7,6 +7,6 @@ return {
 	RewindSoundId = "rbxassetid://12222208",
 	DestroySoundId = "rbxassetid://12222218",
 	VictorySoundId = "rbxasset://sounds/electronicpingshort.wav",
-	BackgroundMusicId = "",
+	BackgroundMusicId = "rbxassetid://12542135790",
 	BackgroundMusicVolume = 0.35,
 }
