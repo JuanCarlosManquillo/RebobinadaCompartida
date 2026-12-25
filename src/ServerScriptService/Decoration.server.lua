@@ -39,9 +39,47 @@ local function bestInwardFace(toCenter)
 	return bestFace
 end
 
+local BILLBOARD_COLORS = {
+	Color3.fromRGB(80, 180, 255),
+	Color3.fromRGB(255, 90, 180),
+	Color3.fromRGB(255, 220, 90),
+	Color3.fromRGB(90, 255, 220),
+	Color3.fromRGB(255, 140, 60),
+}
+
+local function addBillboards(building, face)
+	local normal = FACE_NORMALS[face]
+	local isSideFace = math.abs(normal.X) > 0.5
+	local lateralVector = isSideFace and Vector3.new(0, 0, 1) or Vector3.new(1, 0, 0)
+	local depthHalf = (isSideFace and building.Size.X or building.Size.Z) / 2
+	local lateralSize = isSideFace and building.Size.Z or building.Size.X
+
+	for _ = 1, math.random(1, 3) do
+		local panel = Instance.new("Part")
+		panel.Name = "Billboard"
+		panel.Anchored = true
+		panel.CanCollide = false
+		panel.CanQuery = false
+		panel.Material = Enum.Material.Neon
+		panel.Color = BILLBOARD_COLORS[math.random(1, #BILLBOARD_COLORS)]
+
+		local width = lateralSize * (0.25 + math.random() * 0.2)
+		local height = building.Size.Y * (0.08 + math.random() * 0.08)
+		panel.Size = isSideFace and Vector3.new(0.6, height, width) or Vector3.new(width, height, 0.6)
+
+		local verticalOffset = (math.random() - 0.5) * building.Size.Y * 0.7
+		local lateralOffset = (math.random() - 0.5) * lateralSize * 0.4
+		local basePos = building.Position + normal * (depthHalf * 1.02)
+
+		panel.Position = basePos + Vector3.new(0, verticalOffset, 0) + lateralVector * lateralOffset
+		panel.Parent = workspace.Skyline
+	end
+end
+
 local function addWindows(building, toCenter)
+	local face = bestInwardFace(toCenter)
 	local surfaceGui = Instance.new("SurfaceGui")
-	surfaceGui.Face = bestInwardFace(toCenter)
+	surfaceGui.Face = face
 	surfaceGui.PixelsPerStud = 16
 	surfaceGui.LightInfluence = 0
 	surfaceGui.Parent = building
@@ -65,6 +103,81 @@ local function addWindows(building, toCenter)
 		end
 		window.Parent = surfaceGui
 	end
+
+	return face
+end
+
+local function addRooftop(building, parent)
+	if math.random() < 0.65 then
+		local cap = Instance.new("Part")
+		cap.Name = "RoofCap"
+		cap.Anchored = true
+		cap.CanCollide = false
+		cap.CanQuery = false
+		cap.Material = Enum.Material.SmoothPlastic
+		cap.Color = building.Color:Lerp(Color3.new(1, 1, 1), 0.18)
+		local capHeight = math.random(15, 40)
+		cap.Size = Vector3.new(building.Size.X * (0.45 + math.random() * 0.3), capHeight, building.Size.Z * (0.45 + math.random() * 0.3))
+		cap.Position = building.Position + Vector3.new(0, building.Size.Y / 2 + capHeight / 2, 0)
+		cap.Parent = parent
+	end
+
+	if math.random() < 0.3 then
+		local spireHeight = math.random(15, 35)
+		local spire = Instance.new("Part")
+		spire.Name = "Antenna"
+		spire.Anchored = true
+		spire.CanCollide = false
+		spire.CanQuery = false
+		spire.Material = Enum.Material.Metal
+		spire.Color = Color3.fromRGB(70, 70, 80)
+		spire.Size = Vector3.new(2, spireHeight, 2)
+		local topY = building.Position.Y + building.Size.Y / 2
+		spire.Position = Vector3.new(building.Position.X, topY + spireHeight / 2, building.Position.Z)
+		spire.Parent = parent
+
+		local tipLight = Instance.new("Part")
+		tipLight.Name = "WarningLight"
+		tipLight.Shape = Enum.PartType.Ball
+		tipLight.Anchored = true
+		tipLight.CanCollide = false
+		tipLight.CanQuery = false
+		tipLight.Material = Enum.Material.Neon
+		tipLight.Color = Color3.fromRGB(255, 60, 60)
+		tipLight.Size = Vector3.new(3, 3, 3)
+		tipLight.Position = spire.Position + Vector3.new(0, spireHeight / 2 + 1, 0)
+		tipLight.Parent = parent
+	end
+end
+
+local function createPortal(position, center, radius, color)
+	local xAxis = (Vector3.new(center.X, 0, center.Z) - Vector3.new(position.X, 0, position.Z)).Unit
+	local cf = CFrame.lookAt(position, position + xAxis) * CFrame.Angles(0, math.rad(90), 0)
+
+	local disk = Instance.new("Part")
+	disk.Name = "PortalCore"
+	disk.Shape = Enum.PartType.Cylinder
+	disk.Anchored = true
+	disk.CanCollide = false
+	disk.CanQuery = false
+	disk.Material = Enum.Material.Neon
+	disk.Color = color
+	disk.Transparency = 0.35
+	disk.Size = Vector3.new(6, radius * 2, radius * 2)
+	disk.CFrame = cf
+	disk.Parent = workspace.Skyline
+
+	local rim = Instance.new("Part")
+	rim.Name = "PortalRim"
+	rim.Shape = Enum.PartType.Cylinder
+	rim.Anchored = true
+	rim.CanCollide = false
+	rim.CanQuery = false
+	rim.Material = Enum.Material.Neon
+	rim.Color = color
+	rim.Size = Vector3.new(3, radius * 2 + 10, radius * 2 + 10)
+	rim.CFrame = cf * CFrame.new(-5, 0, 0)
+	rim.Parent = workspace.Skyline
 end
 
 local center, extent = getTrackBounds()
@@ -74,7 +187,7 @@ local skyline = Instance.new("Folder")
 skyline.Name = "Skyline"
 skyline.Parent = workspace
 
-local BUILDING_COUNT = 26
+local BUILDING_COUNT = 24
 for i = 1, BUILDING_COUNT do
 	local angle = (i / BUILDING_COUNT) * math.pi * 2
 	local distance = ringRadius + math.random(-60, 140)
@@ -95,7 +208,9 @@ for i = 1, BUILDING_COUNT do
 	building.Parent = skyline
 
 	local toCenter = (Vector3.new(center.X, 0, center.Z) - Vector3.new(x, 0, z)).Unit
-	addWindows(building, toCenter)
+	local face = addWindows(building, toCenter)
+	addBillboards(building, face)
+	addRooftop(building, skyline)
 end
 
 local ISLAND_COUNT = 5
@@ -130,3 +245,16 @@ for _ = 1, ISLAND_COUNT do
 	underGlow.Position = island.Position - Vector3.new(0, island.Size.Y / 2 + 0.5, 0)
 	underGlow.Parent = skyline
 end
+
+createPortal(
+	Vector3.new(center.X - ringRadius * 0.8, center.Y + 180, center.Z + ringRadius * 0.3),
+	center,
+	45,
+	Color3.fromRGB(70, 180, 255)
+)
+createPortal(
+	Vector3.new(center.X + ringRadius * 0.8, center.Y + 210, center.Z - ringRadius * 0.4),
+	center,
+	45,
+	Color3.fromRGB(255, 90, 180)
+)
