@@ -1,4 +1,18 @@
 local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Config)
+
+if Config.BackgroundMusicId ~= "" then
+	local music = Instance.new("Sound")
+	music.Name = "BackgroundMusic"
+	music.SoundId = Config.BackgroundMusicId
+	music.Volume = Config.BackgroundMusicVolume
+	music.Looped = true
+	music.Parent = SoundService
+	music:Play()
+end
 
 Lighting.Ambient = Color3.fromRGB(40, 40, 60)
 Lighting.OutdoorAmbient = Color3.fromRGB(80, 90, 120)

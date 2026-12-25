@@ -98,6 +98,43 @@ winnerBanner.TextStrokeTransparency = 1
 winnerBanner.Visible = false
 winnerBanner.Parent = screenGui
 
+local CONFETTI_COLORS = {
+	Color3.fromRGB(255, 99, 150),
+	Color3.fromRGB(100, 200, 255),
+	Color3.fromRGB(255, 220, 100),
+	Color3.fromRGB(140, 255, 150),
+	Color3.fromRGB(200, 140, 255),
+}
+
+local function spawnConfetti()
+	for _ = 1, 40 do
+		local piece = Instance.new("Frame")
+		piece.Size = UDim2.fromOffset(10, 16)
+		piece.AnchorPoint = Vector2.new(0.5, 0)
+		piece.Position = UDim2.new(math.random(), 0, -0.05, 0)
+		piece.Rotation = math.random(0, 360)
+		piece.BackgroundColor3 = CONFETTI_COLORS[math.random(1, #CONFETTI_COLORS)]
+		piece.BorderSizePixel = 0
+		piece.Parent = screenGui
+
+		local fallTime = 1.4 + math.random() * 0.8
+		local tween = TweenService:Create(
+			piece,
+			TweenInfo.new(fallTime, Enum.EasingStyle.Linear),
+			{ Position = UDim2.new(piece.Position.X.Scale, 0, 1.05, 0), Rotation = piece.Rotation + math.random(180, 540) }
+		)
+		tween:Play()
+		tween.Completed:Once(function()
+			piece:Destroy()
+		end)
+	end
+end
+
+local victorySound = Instance.new("Sound")
+victorySound.SoundId = Config.VictorySoundId
+victorySound.Volume = 0.8
+victorySound.Parent = screenGui
+
 RoundResult.OnClientEvent:Connect(function(winnerName)
 	local isLocalWinner = winnerName == player.Name
 	winnerBanner.Text = isLocalWinner and "¡GANASTE LA RONDA!" or (winnerName .. " llegó primero")
@@ -105,6 +142,9 @@ RoundResult.OnClientEvent:Connect(function(winnerName)
 	winnerBanner.Visible = true
 	winnerBanner.TextTransparency = 0
 	winnerBanner.TextStrokeTransparency = 0
+
+	spawnConfetti()
+	victorySound:Play()
 
 	task.delay(3, function()
 		local fade = TweenService:Create(winnerBanner, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 })

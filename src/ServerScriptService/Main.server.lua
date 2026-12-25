@@ -15,7 +15,7 @@ local WARNING_SECONDS = Config.WarningSeconds
 local RESPAWN_SECONDS = Config.PlatformRespawnSeconds
 
 local PLATFORM_SIZE = Vector3.new(6, 1, 6)
-local TRACK_SEPARATION = 30
+local TRACK_SEPARATION = 55
 local SPAWN_HEIGHT = 20
 
 local function platformSpacing(index)
@@ -53,8 +53,9 @@ local function buildTrack(trackNumber)
 
 	local spawnLabel = Instance.new("BillboardGui")
 	spawnLabel.Name = "Label"
-	spawnLabel.Size = UDim2.fromOffset(160, 40)
+	spawnLabel.Size = UDim2.fromOffset(110, 26)
 	spawnLabel.StudsOffset = Vector3.new(0, 3, 0)
+	spawnLabel.MaxDistance = 60
 	spawnLabel.Adornee = spawnPad
 	spawnLabel.Parent = spawnPad
 	local spawnText = Instance.new("TextLabel")
@@ -94,8 +95,9 @@ local function buildTrack(trackNumber)
 
 	local finishLabel = Instance.new("BillboardGui")
 	finishLabel.Name = "Label"
-	finishLabel.Size = UDim2.fromOffset(160, 40)
+	finishLabel.Size = UDim2.fromOffset(110, 26)
 	finishLabel.StudsOffset = Vector3.new(0, 3, 0)
+	finishLabel.MaxDistance = 60
 	finishLabel.Adornee = finishPad
 	finishLabel.Parent = finishPad
 	local finishText = Instance.new("TextLabel")
@@ -212,6 +214,13 @@ local function destroyPlatformWithWarning(trackNumber, index)
 
 		platform.CanCollide = false
 
+		local destroySound = Instance.new("Sound")
+		destroySound.SoundId = Config.DestroySoundId
+		destroySound.Volume = 0.7
+		destroySound.Parent = platform
+		destroySound:Play()
+		Debris:AddItem(destroySound, 3)
+
 		local burst = Instance.new("ParticleEmitter")
 		burst.Color = ColorSequence.new(Color3.fromRGB(255, 80, 80))
 		burst.Size = NumberSequence.new(1.2, 0)
@@ -284,6 +293,13 @@ local function onRewindRequested(player)
 	humanoidRootPart.AssemblyLinearVelocity = Vector3.zero
 	state.cooldownUntil = now + COOLDOWN_SECONDS
 	state.history = {}
+
+	local rewindSound = Instance.new("Sound")
+	rewindSound.SoundId = Config.RewindSoundId
+	rewindSound.Volume = 0.6
+	rewindSound.Parent = humanoidRootPart
+	rewindSound:Play()
+	Debris:AddItem(rewindSound, 3)
 
 	local partner = partnerOf(player)
 	if partner and rewindFromIndex > 0 then
