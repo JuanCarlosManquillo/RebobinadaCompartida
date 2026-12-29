@@ -1,34 +1,70 @@
-# Cómo probar el prototipo
+# Rebobinada Compartida: cómo probar y ajustar
 
-1. Abre una terminal en esta carpeta y corre:
-   ```
-   rojo serve
-   ```
-   Déjalo corriendo (es un servidor local, no se cierra solo).
+## Probar
 
-2. Abre **Roblox Studio** y crea un lugar nuevo vacío ("Baseplate").
+1. En una terminal, en esta carpeta: `rojo serve`. Si cambió `default.project.json`, ciérralo y ábrelo otra vez.
+2. En Studio: pestaña **Plugins** → **Rojo** → **Connect**.
+3. **Solo:** pulsa Play, entra al círculo de un portal y espera 12 segundos: empiezas contra el fantasma.
+   **En pareja:** pestaña **Test** → **Clients and Servers** con 2 clientes, y lleva a los dos al mismo portal.
 
-3. En Studio, ve a la pestaña **Plugins** → botón **Rojo** → **Connect**.
-   Debería conectarse al `rojo serve` que dejaste corriendo y vas a ver aparecer
-   dos pistas (`Track1` y `Track2`) en el Workspace automáticamente.
+Al arrancar, los paisajes se generan uno por uno. Mientras tanto, el portal dice "Preparando el nivel...".
 
-4. Para probar la mecánica de 2 jugadores tú solo: en Studio usa el botón
-   **Play** → la flechita de al lado → **Start** con **"Play Here"** o mejor,
-   usa el modo **"Test" → "Clients and Servers" (2 clientes)** en la pestaña
-   Test. Así se abren dos ventanas simulando dos jugadores en el mismo server local.
+## Cómo se juega
 
-5. Controles: tecla **R** o el botón en pantalla "REBOBINAR" para rebobinar.
-   - Te regresa ~3 segundos atrás si caíste.
-   - Tiene un cooldown de 9 segundos (ajustable en `src/ReplicatedStorage/Config.lua`).
-   - Al usarlo, la plataforma equivalente en la pista de tu compañero parpadea
-     1 segundo en rojo como advertencia y luego desaparece para siempre.
+- Gana quien llegue primero a la META tres veces.
+- Si caes, tienes 1 segundo para pulsar **R**: vuelves unos 3 segundos atrás y tu rival pierde un momento la
+  plataforma que tiene delante. Si no pulsas, retrocedes 3 plataformas.
+- Cuando alguien rebobina, los obstáculos retroceden en las dos pistas.
 
-6. Cada vez que edites un archivo `.lua` en VS Code y lo guardes, con `rojo serve`
-   corriendo y Studio conectado, los cambios se sincronizan solos (no hace falta
-   copiar y pegar código a mano).
+- Ganar una partida suma una victoria y alarga tu racha (🔥 sobre el personaje). Perder o abandonar la rompe.
+  Contra el fantasma también cuenta; para que no, pon `GhostWinsCount = false` en `Config.lua`.
 
-## Qué ajustar primero jugando
+| Nivel | Plataformas | Regla propia |
+|---|---|---|
+| Valle del Reloj | Neón | Péndulos, agujas y láser |
+| Volcán Inquieto | Roca; las naranjas se hunden | La lava sube cada 11 segundos; rebobinar la baja |
+| Glaciar Roto | Hielo; las claras se rompen | Rebobinar repara el hielo |
 
-- `RewindCooldown` en `Config.lua`: si se siente muy fácil o muy lento, cambia el número.
-- `WarningSeconds`: cuánto dura el parpadeo de advertencia antes de que la plataforma desaparezca.
-- `TrackLength`: cuántas plataformas tiene cada pista.
+## Qué archivo toca qué
+
+- `ReplicatedStorage/Config.lua`: tiempos, castigos y fantasma.
+- `ReplicatedStorage/Sounds.lua`: música y ambiente del lobby, la espera y cada nivel.
+- `ReplicatedStorage/Levels.lua`: los niveles y el recorrido de cada uno. Arriba explica cada campo.
+- `ReplicatedStorage/Ambience.lua`: luz, cielo y colores de cada ambiente.
+- `ServerScriptService/LandscapeThemes.lua`: forma y materiales de cada paisaje.
+- `ServerScriptService/Match.lua`: la partida. `Lobby.lua`: la plaza y los portales. `Ghost.lua`: el rival fantasma.
+- `ServerScriptService/Scores.lua`: guarda victorias y rachas. `Leaderboard.lua`: la tabla de la plaza.
+  `Visuals.server.lua`: la racha sobre cada personaje.
+- `StarterPlayerScripts/Obstacles.client.lua`: los obstáculos.
+
+### Agregar un nivel
+
+1. En `Levels.lua` copia un bloque; cambia `id`, `name`, `rule`, `origin` (a 4000 studs de los demás) y `path`.
+2. En `LandscapeThemes.lua` agrega un tema con el mismo `id`.
+3. En `Landscape.lua` agrega el `id` a `BUILD_ORDER` y a `AMBIENCE_OF`.
+4. En `Sounds.lua` agrega su música con el mismo `id`.
+
+El portal aparece solo en el lobby.
+
+## Ver o guardar los paisajes sin dar Play
+
+En la barra de comandos de Studio (Ver → Barra de comandos):
+
+```lua
+require(game.ServerScriptService.Landscape:Clone()).preview("Volcano")
+```
+
+Nombres: `"Lobby"`, `"Clock"`, `"Volcano"`, `"Ice"`. Sin nombre los genera todos.
+
+- **Borra todo el Terrain del lugar** antes de generar.
+- **Antes de publicar**, ejecútalo sin nombre y guarda el lugar: así los niveles ya vienen listos y nadie espera.
+- Si después cambias un paisaje, repite el paso. Para volver a generarlos en cada Play, borra la carpeta
+  `Landscapes` del Workspace.
+
+## Al publicar
+
+- Máximo de jugadores por servidor: **8 a 10** (tres partidas a la vez y gente en el lobby).
+- Cada nivel tiene una partida a la vez por servidor.
+- Las victorias y rachas se guardan solas en el juego publicado. Para probar el guardado en Studio, publica
+  primero y activa **File → Experience Settings → Security → Enable Studio Access to API Services**.
+  Los jugadores de prueba de "Clients and Servers" nunca se guardan.

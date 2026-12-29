@@ -12,6 +12,18 @@
         },
         "RoundResult": {
           "$className": "RemoteEvent"
+        },
+        "RewindStarted": {
+          "$className": "RemoteEvent"
+        },
+        "PlatformStolen": {
+          "$className": "RemoteEvent"
+        },
+        "GhostMoved": {
+          "$className": "RemoteEvent"
+        },
+        "LeaveMatch": {
+          "$className": "RemoteEvent"
         }
       }
     },

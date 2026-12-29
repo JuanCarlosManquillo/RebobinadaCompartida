@@ -1,54 +1,64 @@
-local Lighting = game:GetService("Lighting")
-local SoundService = game:GetService("SoundService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- La racha de victorias que flota sobre cada personaje, visible para todos.
+-- Scores.lua mantiene al día el atributo "Streak" de cada jugador.
 
-local Config = require(ReplicatedStorage.Config)
+local Players = game:GetService("Players")
 
-if Config.BackgroundMusicId ~= "" then
-	local music = Instance.new("Sound")
-	music.Name = "BackgroundMusic"
-	music.SoundId = Config.BackgroundMusicId
-	music.Volume = Config.BackgroundMusicVolume
-	music.Looped = true
-	music.Parent = SoundService
-	music:Play()
+-- La primera que alcance la racha, de mayor a menor
+local TIERS = {
+	{ streak = 10, color = Color3.fromRGB(255, 214, 80), size = 1.5 },
+	{ streak = 5, color = Color3.fromRGB(214, 120, 255), size = 1.3 },
+	{ streak = 3, color = Color3.fromRGB(255, 120, 50), size = 1.15 },
+	{ streak = 1, color = Color3.new(1, 1, 1), size = 1 },
+}
+
+local function newTag(head)
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "StreakTag"
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0) -- por encima del nombre
+	tag.MaxDistance = 120
+	tag.Adornee = head
+	local label = Instance.new("TextLabel")
+	label.Name = "Text"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextStrokeTransparency = 0.2
+	label.Parent = tag
+	tag.Parent = head
+	return tag
 end
 
-Lighting.Ambient = Color3.fromRGB(40, 40, 60)
-Lighting.OutdoorAmbient = Color3.fromRGB(80, 90, 120)
-Lighting.Brightness = 2.5
-Lighting.ClockTime = 19.5
-Lighting.FogColor = Color3.fromRGB(20, 20, 40)
-Lighting.FogEnd = 500
-
-if not Lighting:FindFirstChildOfClass("Atmosphere") then
-	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.3
-	atmosphere.Color = Color3.fromRGB(150, 170, 255)
-	atmosphere.Decay = Color3.fromRGB(100, 120, 200)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1
-	atmosphere.Parent = Lighting
+local function updateTag(player)
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local tag = head:FindFirstChild("StreakTag") or newTag(head)
+	local streak = player:GetAttribute("Streak") or 0
+	tag.Enabled = streak > 0
+	for _, tier in TIERS do
+		if streak >= tier.streak then
+			tag.Size = UDim2.fromScale(5 * tier.size, 1.4 * tier.size) -- en studs
+			tag.Text.TextColor3 = tier.color
+			tag.Text.Text = "🔥 " .. streak
+			break
+		end
+	end
 end
 
-if not Lighting:FindFirstChildOfClass("BloomEffect") then
-	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
-	bloom.Size = 24
-	bloom.Threshold = 1.5
-	bloom.Parent = Lighting
+local function onPlayerAdded(player)
+	player:GetAttributeChangedSignal("Streak"):Connect(function()
+		updateTag(player)
+	end)
+	player.CharacterAdded:Connect(function(character)
+		character:WaitForChild("Head")
+		updateTag(player)
+	end)
+	updateTag(player)
 end
 
-if not Lighting:FindFirstChildOfClass("ColorCorrectionEffect") then
-	local colorCorrection = Instance.new("ColorCorrectionEffect")
-	colorCorrection.Contrast = 0.1
-	colorCorrection.Saturation = 0.15
-	colorCorrection.Parent = Lighting
-end
-
-if not Lighting:FindFirstChildOfClass("SunRaysEffect") then
-	local sunRays = Instance.new("SunRaysEffect")
-	sunRays.Intensity = 0.15
-	sunRays.Spread = 0.5
-	sunRays.Parent = Lighting
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
 end

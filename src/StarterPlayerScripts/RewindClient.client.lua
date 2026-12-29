@@ -5,22 +5,22 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Config)
+local CurrentLevel = require(ReplicatedStorage.CurrentLevel)
 local RequestRewind = ReplicatedStorage.Remotes.RequestRewind
 local RoundResult = ReplicatedStorage.Remotes.RoundResult
+local LeaveMatch = ReplicatedStorage.Remotes.LeaveMatch
 
 local player = Players.LocalPlayer
-local camera = workspace.CurrentCamera
-local cooldownUntil = 0
-
-local function shakeCamera()
-	local baseFov = camera.FieldOfView
-	local tweenInfo = TweenInfo.new(0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, true)
-	TweenService:Create(camera, tweenInfo, { FieldOfView = baseFov - 15 }):Play()
+local arena = nil -- carpeta del nivel en el que está; nil en el lobby
+-- La recarga la lleva el servidor y llega como atributo
+local function cooldownRemaining()
+	return (player:GetAttribute("RewindReadyAt") or 0) - workspace:GetServerTimeNow()
 end
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "RewindGui"
 screenGui.ResetOnSpawn = false
+screenGui.Enabled = false
 screenGui.Parent = player:WaitForChild("PlayerGui")
 
 local button = Instance.new("TextButton")
@@ -36,46 +36,44 @@ button.TextColor3 = Color3.new(1, 1, 1)
 button.Parent = screenGui
 
 local function requestRewind()
-	local now = os.clock()
-	if now < cooldownUntil then
-		return
+	if arena and cooldownRemaining() <= 0 then
+		RequestRewind:FireServer()
 	end
-	cooldownUntil = now + Config.RewindCooldown
-	shakeCamera()
-	RequestRewind:FireServer()
 end
 
 button.MouseButton1Click:Connect(requestRewind)
 
-local introFrame = Instance.new("Frame")
-introFrame.Size = UDim2.new(0, 520, 0, 110)
-introFrame.AnchorPoint = Vector2.new(0.5, 0)
-introFrame.Position = UDim2.new(0.5, 0, 0, 24)
-introFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
-introFrame.BackgroundTransparency = 0.25
-introFrame.Parent = screenGui
-
-local introCorner = Instance.new("UICorner")
-introCorner.CornerRadius = UDim.new(0, 12)
-introCorner.Parent = introFrame
-
-local introText = Instance.new("TextLabel")
-introText.BackgroundTransparency = 1
-introText.Size = UDim2.fromScale(0.9, 0.9)
-introText.Position = UDim2.fromScale(0.05, 0.05)
-introText.Font = Enum.Font.GothamBold
-introText.TextScaled = true
-introText.TextColor3 = Color3.new(1, 1, 1)
-introText.TextWrapped = true
-introText.Text = "Llega a la META saltando entre plataformas.\nSi caes, pulsa R para rebobinar... pero le ROBAS una plataforma a tu compañero (vuelve en unos segundos)."
-introText.Parent = introFrame
-
-task.delay(8, function()
-	TweenService:Create(introFrame, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(introText, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
-	task.wait(0.6)
-	introFrame:Destroy()
+local leaveButton = Instance.new("TextButton")
+leaveButton.Name = "LeaveButton"
+leaveButton.AnchorPoint = Vector2.new(1, 0)
+leaveButton.Size = UDim2.fromOffset(130, 36)
+leaveButton.Position = UDim2.new(1, -20, 0, 20)
+leaveButton.Font = Enum.Font.GothamBold
+leaveButton.TextSize = 16
+leaveButton.Text = "Salir al lobby"
+leaveButton.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+leaveButton.BackgroundTransparency = 0.25
+leaveButton.TextColor3 = Color3.new(1, 1, 1)
+leaveButton.Parent = screenGui
+local leaveCorner = Instance.new("UICorner")
+leaveCorner.CornerRadius = UDim.new(0, 10)
+leaveCorner.Parent = leaveButton
+leaveButton.MouseButton1Click:Connect(function()
+	LeaveMatch:FireServer()
 end)
+
+local countdown = Instance.new("TextLabel")
+countdown.Name = "Countdown"
+countdown.AnchorPoint = Vector2.new(0.5, 0.5)
+countdown.Size = UDim2.fromScale(0.4, 0.26)
+countdown.Position = UDim2.fromScale(0.5, 0.38)
+countdown.BackgroundTransparency = 1
+countdown.Font = Enum.Font.GothamBlack
+countdown.TextScaled = true
+countdown.TextColor3 = Color3.new(1, 1, 1)
+countdown.TextStrokeTransparency = 0
+countdown.Text = ""
+countdown.Parent = screenGui
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then
@@ -165,12 +163,18 @@ track2Score.TextColor3 = Color3.fromRGB(255, 90, 180)
 track2Score.Text = "PISTA 2: 0"
 track2Score.Parent = scoreboard
 
-RoundResult.OnClientEvent:Connect(function(winnerName, track1Wins, track2Wins, matchWon)
-	track1Score.Text = "PISTA 1: " .. track1Wins
-	track2Score.Text = "PISTA 2: " .. track2Wins
+CurrentLevel.observe(function(_, newArena)
+	arena = newArena
+	screenGui.Enabled = arena ~= nil
+	winnerBanner.TextTransparency = 1
+	winnerBanner.TextStrokeTransparency = 1
+end)
 
+RoundResult.OnClientEvent:Connect(function(winnerName, matchWon, opponentLeft)
 	local isLocalWinner = winnerName == player.Name
-	if matchWon then
+	if opponentLeft then
+		winnerBanner.Text = "Tu rival se fue. ¡GANASTE!"
+	elseif matchWon then
 		winnerBanner.Text = isLocalWinner and "¡GANASTE LA PARTIDA!" or (winnerName .. " GANÓ LA PARTIDA")
 	else
 		winnerBanner.Text = isLocalWinner and "¡GANASTE LA RONDA!" or (winnerName .. " llegó primero")
@@ -189,10 +193,29 @@ RoundResult.OnClientEvent:Connect(function(winnerName, track1Wins, track2Wins, m
 	end)
 end)
 
+local function updateCountdown()
+	local startsAt = arena:GetAttribute("StartsAt")
+	local remaining = startsAt and startsAt - workspace:GetServerTimeNow()
+	if remaining and remaining > 0 then
+		countdown.Text = tostring(math.ceil(remaining))
+	elseif remaining and remaining > -0.8 then
+		countdown.Text = "¡YA!"
+	else
+		countdown.Text = ""
+	end
+end
+
 RunService.RenderStepped:Connect(function()
-	local remaining = cooldownUntil - os.clock()
+	if not arena then
+		return
+	end
+	track1Score.Text = "PISTA 1: " .. (arena:GetAttribute("Wins1") or 0)
+	track2Score.Text = "PISTA 2: " .. (arena:GetAttribute("Wins2") or 0)
+	updateCountdown()
+
+	local remaining = cooldownRemaining()
 	if remaining > 0 then
-		button.Text = string.format("REBOBINANDO... %.0fs", remaining)
+		button.Text = string.format("RECARGANDO... %.0fs", math.ceil(remaining))
 		button.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
 	else
 		button.Text = "REBOBINAR (R)"
