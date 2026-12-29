@@ -21,7 +21,7 @@ local function getTrackBounds()
 end
 
 local function buildMountain(terrain, position, peakHeight, baseRadius)
-	local segments = 5
+	local segments = 6
 	for s = 1, segments do
 		local t = s / segments
 		local segRadius = baseRadius * (1 - t * 0.7)
@@ -43,12 +43,12 @@ local function buildMountainRing(terrain, center, ringRadius)
 	for i = 1, MOUNTAIN_COUNT do
 		local angle = (i / MOUNTAIN_COUNT) * math.pi * 2
 		local distance = ringRadius + math.random(-80, 120)
-		local peakHeight = math.random(140, 260)
-		local baseRadius = math.random(70, 120)
+		local peakHeight = math.random(280, 460)
+		local baseRadius = math.random(150, 220)
 
 		local x = center.X + math.cos(angle) * distance
 		local z = center.Z + math.sin(angle) * distance
-		local baseY = center.Y - 230
+		local baseY = center.Y - 150
 
 		buildMountain(terrain, Vector3.new(x, baseY, z), peakHeight, baseRadius)
 	end
