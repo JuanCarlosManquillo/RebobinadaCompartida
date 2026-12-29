@@ -20,168 +20,48 @@ local function getTrackBounds()
 	return (minPos + maxPos) / 2, maxPos - minPos
 end
 
-local FACE_NORMALS = {
-	[Enum.NormalId.Front] = Vector3.new(0, 0, -1),
-	[Enum.NormalId.Back] = Vector3.new(0, 0, 1),
-	[Enum.NormalId.Right] = Vector3.new(1, 0, 0),
-	[Enum.NormalId.Left] = Vector3.new(-1, 0, 0),
-}
+local function buildMountain(terrain, position, peakHeight, baseRadius)
+	local segments = 5
+	for s = 1, segments do
+		local t = s / segments
+		local segRadius = baseRadius * (1 - t * 0.7)
+		local segY = position.Y + peakHeight * t
 
-local function bestInwardFace(toCenter)
-	local bestFace, bestDot = Enum.NormalId.Front, -math.huge
-	for face, normal in pairs(FACE_NORMALS) do
-		local dot = normal:Dot(toCenter)
-		if dot > bestDot then
-			bestDot = dot
-			bestFace = face
+		local material = Enum.Material.Rock
+		if t < 0.35 then
+			material = Enum.Material.Grass
+		elseif t > 0.8 then
+			material = Enum.Material.Snow
 		end
-	end
-	return bestFace
-end
 
-local BILLBOARD_COLORS = {
-	Color3.fromRGB(80, 180, 255),
-	Color3.fromRGB(255, 90, 180),
-	Color3.fromRGB(255, 220, 90),
-	Color3.fromRGB(90, 255, 220),
-	Color3.fromRGB(255, 140, 60),
-}
-
-local function addBillboards(building, face)
-	local normal = FACE_NORMALS[face]
-	local isSideFace = math.abs(normal.X) > 0.5
-	local lateralVector = isSideFace and Vector3.new(0, 0, 1) or Vector3.new(1, 0, 0)
-	local depthHalf = (isSideFace and building.Size.X or building.Size.Z) / 2
-	local lateralSize = isSideFace and building.Size.Z or building.Size.X
-
-	for _ = 1, math.random(1, 3) do
-		local panel = Instance.new("Part")
-		panel.Name = "Billboard"
-		panel.Anchored = true
-		panel.CanCollide = false
-		panel.CanQuery = false
-		panel.Material = Enum.Material.Neon
-		panel.Color = BILLBOARD_COLORS[math.random(1, #BILLBOARD_COLORS)]
-
-		local width = lateralSize * (0.25 + math.random() * 0.2)
-		local height = building.Size.Y * (0.08 + math.random() * 0.08)
-		panel.Size = isSideFace and Vector3.new(0.6, height, width) or Vector3.new(width, height, 0.6)
-
-		local verticalOffset = (math.random() - 0.5) * building.Size.Y * 0.7
-		local lateralOffset = (math.random() - 0.5) * lateralSize * 0.4
-		local basePos = building.Position + normal * (depthHalf * 1.02)
-
-		panel.Position = basePos + Vector3.new(0, verticalOffset, 0) + lateralVector * lateralOffset
-		panel.Parent = workspace.Skyline
+		terrain:FillBall(Vector3.new(position.X, segY, position.Z), segRadius, material)
 	end
 end
 
-local function addWindows(building, toCenter)
-	local face = bestInwardFace(toCenter)
-	local surfaceGui = Instance.new("SurfaceGui")
-	surfaceGui.Face = face
-	surfaceGui.PixelsPerStud = 16
-	surfaceGui.LightInfluence = 0
-	surfaceGui.Parent = building
+local function buildMountainRing(terrain, center, ringRadius)
+	local MOUNTAIN_COUNT = 12
+	for i = 1, MOUNTAIN_COUNT do
+		local angle = (i / MOUNTAIN_COUNT) * math.pi * 2
+		local distance = ringRadius + math.random(-80, 120)
+		local peakHeight = math.random(140, 260)
+		local baseRadius = math.random(70, 120)
 
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(6, 6)
-	grid.CellPadding = UDim2.fromOffset(5, 5)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = surfaceGui
+		local x = center.X + math.cos(angle) * distance
+		local z = center.Z + math.sin(angle) * distance
+		local baseY = center.Y - 230
 
-	local cols = math.clamp(math.floor(building.Size.X / 8), 2, 6)
-	local rows = math.clamp(math.floor(building.Size.Y / 10), 4, 18)
-
-	for _ = 1, rows * cols do
-		local window = Instance.new("Frame")
-		window.BorderSizePixel = 0
-		if math.random() < 0.35 then
-			window.BackgroundColor3 = Color3.fromRGB(255, 205, 130)
-		else
-			window.BackgroundColor3 = Color3.fromRGB(8, 8, 14)
-		end
-		window.Parent = surfaceGui
-	end
-
-	return face
-end
-
-local function addRooftop(building, parent)
-	if math.random() < 0.65 then
-		local cap = Instance.new("Part")
-		cap.Name = "RoofCap"
-		cap.Anchored = true
-		cap.CanCollide = false
-		cap.CanQuery = false
-		cap.Material = Enum.Material.SmoothPlastic
-		cap.Color = building.Color:Lerp(Color3.new(1, 1, 1), 0.18)
-		local capHeight = math.random(15, 40)
-		cap.Size = Vector3.new(building.Size.X * (0.45 + math.random() * 0.3), capHeight, building.Size.Z * (0.45 + math.random() * 0.3))
-		cap.Position = building.Position + Vector3.new(0, building.Size.Y / 2 + capHeight / 2, 0)
-		cap.Parent = parent
-	end
-
-	if math.random() < 0.3 then
-		local spireHeight = math.random(15, 35)
-		local spire = Instance.new("Part")
-		spire.Name = "Antenna"
-		spire.Anchored = true
-		spire.CanCollide = false
-		spire.CanQuery = false
-		spire.Material = Enum.Material.Metal
-		spire.Color = Color3.fromRGB(70, 70, 80)
-		spire.Size = Vector3.new(2, spireHeight, 2)
-		local topY = building.Position.Y + building.Size.Y / 2
-		spire.Position = Vector3.new(building.Position.X, topY + spireHeight / 2, building.Position.Z)
-		spire.Parent = parent
-
-		local tipLight = Instance.new("Part")
-		tipLight.Name = "WarningLight"
-		tipLight.Shape = Enum.PartType.Ball
-		tipLight.Anchored = true
-		tipLight.CanCollide = false
-		tipLight.CanQuery = false
-		tipLight.Material = Enum.Material.Neon
-		tipLight.Color = Color3.fromRGB(255, 60, 60)
-		tipLight.Size = Vector3.new(3, 3, 3)
-		tipLight.Position = spire.Position + Vector3.new(0, spireHeight / 2 + 1, 0)
-		tipLight.Parent = parent
+		buildMountain(terrain, Vector3.new(x, baseY, z), peakHeight, baseRadius)
 	end
 end
 
 local center, extent = getTrackBounds()
 local ringRadius = math.max(extent.X, extent.Z) / 2 + 450
 
+buildMountainRing(workspace.Terrain, center, ringRadius)
+
 local skyline = Instance.new("Folder")
 skyline.Name = "Skyline"
 skyline.Parent = workspace
-
-local BUILDING_COUNT = 24
-for i = 1, BUILDING_COUNT do
-	local angle = (i / BUILDING_COUNT) * math.pi * 2
-	local distance = ringRadius + math.random(-60, 140)
-	local height = math.random(60, 170)
-
-	local building = Instance.new("Part")
-	building.Name = "Building"
-	building.Anchored = true
-	building.CanCollide = false
-	building.CanQuery = false
-	building.Material = Enum.Material.SmoothPlastic
-	building.Color = Color3.fromRGB(26, 26, 42):Lerp(Color3.fromRGB(46, 36, 72), math.random())
-	building.Size = Vector3.new(math.random(26, 48), height, math.random(26, 48))
-
-	local x = center.X + math.cos(angle) * distance
-	local z = center.Z + math.sin(angle) * distance
-	building.Position = Vector3.new(x, center.Y - 20 + height / 2, z)
-	building.Parent = skyline
-
-	local toCenter = (Vector3.new(center.X, 0, center.Z) - Vector3.new(x, 0, z)).Unit
-	local face = addWindows(building, toCenter)
-	addBillboards(building, face)
-	addRooftop(building, skyline)
-end
 
 local ISLAND_COUNT = 5
 for _ = 1, ISLAND_COUNT do
